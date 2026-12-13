@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pixel Runner</title>
+<style>
+:root{color-scheme:dark;--cyan:#00dcff;--violet:#a78bfa}
+*{box-sizing:border-box}body{margin:0;background:#0a0e20;color:#e8edff;font:16px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;padding:20px}
+main{width:min(760px,100%);border:1px solid #26365c;border-radius:18px;padding:22px;background:linear-gradient(145deg,#111a35,#0b1024);box-shadow:0 0 35px #00dcff18}
+h1{margin:0;color:var(--cyan);letter-spacing:.08em;font-size:clamp(1.5rem,4vw,2.3rem)}p{color:#b9c5e8}
+canvas{width:100%;display:block;border:1px solid #33466f;border-radius:10px;background:#0a0e20;image-rendering:pixelated}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button{border:0;border-radius:9px;padding:11px 17px;font-weight:700;cursor:pointer;background:var(--cyan);color:#07111f}
+button.secondary{background:#29234b;color:#eee}
+.hint{font-size:.9rem;color:#9caed8}
+</style>
+</head>
+<body>
+<main>
+<h1>PIXEL RUNNER</h1>
+<p>A tiny arcade challenge from <b>Palak925</b>. Jump over the obstacles and see how long you can last.</p>
+<canvas id="game" width="720" height="240" aria-label="Pixel Runner game"></canvas>
+<div class="controls">
+<button id="start">Start / Restart</button><button id="jump" class="secondary">Jump</button>
+</div>
+<p class="hint">Controls: Space, ↑, W, click the game, or tap Jump. Avoid the neon blocks.</p>
+</main>
+<script>
+(() => {
+ const c=document.getElementById('game'),ctx=c.getContext('2d');
+ const startBtn=document.getElementById('start'),jumpBtn=document.getElementById('jump');
+ let player,obstacles,score,speed,playing,over,last=0,raf;
+ function reset(){player={x:95,y:166,vy:0,onGround:true};obstacles=[];score=0;speed=5;playing=true;over=false;last=0;cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+ function jump(){if(!playing){if(over)reset();return}if(player.onGround){player.vy=-12;player.onGround=false}}
+ function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+ function draw(){
+   ctx.fillStyle='#0a0e20';ctx.fillRect(0,0,720,240);
+   for(let i=0;i<38;i++){let x=(i*97-score*.25)%720;if(x<0)x+=720;rect(x,20+(i*31)%100,2,2,'#52699f')}
+   // skyline
+   for(let i=0;i<12;i++){let x=i*68-(score*.45%68),h=25+(i*19)%60;rect(x,190-h,40,h,'#172344')}
+   rect(0,190,720,3,'#00dcff');rect(0,193,720,47,'#111a35');
+   for(let i=0;i<15;i++){let x=(i*60-score*1.2)%780;if(x<0)x+=780;rect(x,211,24,3,'#7958c9')}
+   // player
+   rect(player.x+7,player.y+14,25,22,'#5264d9');rect(player.x+10,player.y,21,19,'#00dcff');
+   rect(player.x+24,player.y+6,4,4,'#fff');rect(player.x+1,player.y+21,8,5,'#a78bfa');
+   rect(player.x+9,player.y+36,7,12,'#00dcff');rect(player.x+24,player.y+36,8,12,'#00dcff');
+   // obstacles
+   obstacles.forEach(o=>{rect(o.x,o.y,o.w,o.h,'#ff4d8d');rect(o.x+5,o.y-6,o.w-10,6,'#ff9bbd')});
+   ctx.fillStyle='#e8edff';ctx.font='bold 16px monospace';ctx.fillText('SCORE '+Math.floor(score/5),580,28);
+   ctx.fillStyle='#a78bfa';ctx.font='bold 14px monospace';ctx.fillText('PALAK925 // EMBEDDED ARCADE',18,25);
+   if(!playing){ctx.fillStyle='#0009';ctx.fillRect(0,0,720,240);ctx.textAlign='center';ctx.fillStyle='#00dcff';ctx.font='bold 30px monospace';ctx.fillText(over?'GAME OVER':'PIXEL RUNNER',360,105);ctx.fillStyle='#fff';ctx.font='16px monospace';ctx.fillText(over?'Press Start / Restart to play again':'Press Start to begin',360,140);ctx.textAlign='left'}
+ }
+ function loop(t){if(!playing){draw();return}let dt=Math.min((t-last)/16.67||1,2);last=t;score+=speed*dt;speed=5+Math.min(score/1500,5);
+   player.vy+=.65*dt;player.y+=player.vy*dt;if(player.y>=166){player.y=166;player.vy=0;player.onGround=true}
+   if(Math.random()<.018*dt)obstacles.push({x:730,y:163,w:18+Math.random()*10|0,h:27});
+   obstacles.forEach(o=>o.x-=speed*dt);obstacles=obstacles.filter(o=>o.x>-40);
+   for(const o of obstacles){if(player.x+31>o.x&&player.x+7<o.x+o.w&&player.y+47>o.y){playing=false;over=true;break}}
+   draw();if(playing)raf=requestAnimationFrame(loop)
+ }
+ startBtn.addEventListener('click',reset);jumpBtn.addEventListener('click',jump);
+ c.addEventListener('pointerdown',jump);
+ window.addEventListener('keydown',e=>{if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();jump()}});
+ draw();
+})();
+</script>
+</body>
+</html>
